@@ -5,12 +5,18 @@ def otp_value_v1(seed, counter, mod):
     """Giá trị seed mũ counter rồi lấy phần dư khi chia cho mod (counter >= 0, mod >= 1)."""
     if mod == 1:
         return 0
-    if counter == 0:
-        return 1
 
-    reduced_seed = seed % mod
-    sub_result = otp_value_v1(seed, counter - 1, mod)
-    return (reduced_seed * sub_result) % mod
+    result = 1 % mod
+    base = seed % mod
+    exponent = counter
+
+    while exponent > 0:
+        if exponent % 2 == 1:
+            result = (result * base) % mod
+        base = (base * base) % mod
+        exponent //= 2
+
+    return result
 
 
 def otp_value_v2(seed, counter, mod):
@@ -18,28 +24,28 @@ def otp_value_v2(seed, counter, mod):
     if mod == 1:
         return 0
 
-    current_result = 1
-    current_base = seed % mod
-    remaining_counter = counter
+    if counter == 0:
+        return 1
 
-    while remaining_counter > 0:
-        if remaining_counter % 2 == 1:
-            current_result = (current_result * current_base) % mod
-        current_base = (current_base * current_base) % mod
-        remaining_counter //= 2
+    half_power = otp_value_v2(seed, counter // 2, mod)
+    squared = (half_power * half_power) % mod
 
-    return current_result
+    if counter % 2 == 1:
+        return (squared * (seed % mod)) % mod
+
+    return squared
 
 
 def otp_message(seed, counter, mod):
     """Mã hiển thị 6 chữ số trên thiết bị, dùng giải pháp đã chọn."""
-    if mod < 1 or mod > 1_000_000:
-        return "Cấu hình thiết bị không hợp lệ."
     if counter < 0:
         return "Bộ đếm không hợp lệ."
 
-    otp_code = otp_value_v2(seed, counter, mod)
-    return f"Mã xác thực lần {counter}: {otp_code:06d}"
+    if mod < 1 or mod > 1_000_000:
+        return "Cấu hình thiết bị không hợp lệ."
+
+    value = otp_value_v1(seed, counter, mod)
+    return f"Mã xác thực lần {counter}: {value:06d}"
 
 
 if __name__ == "__main__":
